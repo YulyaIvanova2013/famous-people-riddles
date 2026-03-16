@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guess the Famous Russian Writers</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #f3f7ff 0%, #eef8ff 45%, #f6fff7 100%);
+      color: #1f2937;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 34px;
+      color: #1e3a8a;
+    }
+
+    .header p {
+      margin: 10px 0 0;
+      color: #475569;
+      font-size: 18px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .score-box,
+    .message {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.07);
+    }
+
+    .score-box {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .shuffle-btn {
+      background: #10b981;
+      color: #fff;
+    }
+
+    .reset-btn {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .game {
+      display: grid;
+      grid-template-columns: 1fr 1.18fr;
+      gap: 24px;
+    }
+
+    .panel {
+      background: rgba(255,255,255,0.88);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+      backdrop-filter: blur(6px);
+    }
+
+    .panel h2 {
+      margin: 0 0 16px;
+      font-size: 24px;
+      color: #0f172a;
+    }
+
+    .writers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(160px, 1fr));
+      gap: 16px;
+    }
+
+    .riddles-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .writer-card,
+    .riddle-card {
+      background: #fff;
+      border: 3px solid transparent;
+      border-radius: 18px;
+      transition: 0.2s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .writer-card:hover,
+    .riddle-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.08);
+    }
+
+    .writer-card.selected,
+    .riddle-card.selected {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
+    }
+
+    .writer-card.correct,
+    .riddle-card.correct {
+      border-color: #10b981;
+      background: #ecfdf5;
+      cursor: default;
+    }
+
+    .writer-card.wrong,
+    .riddle-card.wrong {
+      border-color: #ef4444;
+      background: #fef2f2;
+    }
+
+    .writer-card.disabled,
+    .riddle-card.disabled {
+      cursor: default;
+      opacity: 0.92;
+    }
+
+    .writer-photo {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      display: block;
+      border-radius: 14px 14px 0 0;
+      background: #dbeafe;
+    }
+
+    .writer-name {
+      padding: 12px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .riddle-card {
+      padding: 16px;
+    }
+
+    .riddle-number {
+      font-size: 15px;
+      font-weight: 700;
+      color: #2563eb;
+      margin-bottom: 8px;
+    }
+
+    .riddle-text {
+      white-space: pre-line;
+      line-height: 1.55;
+      font-size: 16px;
+    }
+
+    .message {
+      margin-top: 18px;
+      font-weight: 700;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    @media (max-width: 980px) {
+      .game {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header h1 { font-size: 28px; }
+      .writers-grid { grid-template-columns: 1fr 1fr; }
+      .riddle-text, .writer-name { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>GUESS THE FAMOUS RUSSIAN PERSON</h1>
+      <p>Click on a writer's photo and then click on the matching riddle.</p>
+    </div>
+
+    <div class="top-bar">
+      <div class="score-box">Matched: <span id="score">0</span> / 6</div>
+      <div class="controls">
+        <button class="shuffle-btn" id="shuffleBtn">Shuffle riddles</button>
+        <button class="reset-btn" id="resetBtn">Reset game</button>
+      </div>
+    </div>
+
+    <div class="game">
+      <div class="panel">
+        <h2>Writers</h2>
+        <div class="writers-grid" id="writersGrid"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Riddles</h2>
+        <div class="riddles-list" id="riddlesList"></div>
+        <div class="message" id="message">Choose a writer's photo to start.</div>
+      </div>
+    </div>
+
+    <div class="footer-note">Photos are loaded from the local "images" folder.</div>
+  </div>
+
+  <script>
+    const writers = [
+      {
+        id: 'pushkin',
+        name: 'Alexander Pushkin',
+        image: 'images/pushkin.jpg',
+        riddle: `I founded modern Russian literature, it's said.
+"Eugene Onegin" is the book I wrote, it's read.
+Poetry and prose flowed from my pen.
+Who am I?`
+      },
+      {
+        id: 'tolstoy',
+        name: 'Leo Tolstoy',
+        image: 'images/tolstoy.jpg',
+        riddle: `I wrote "War and Peace" and "Anna Karenina" too.
+A great realist writer, through and through.
+Long novels about life and human soul.
+Who am I?`
+      },
+      {
+        id: 'dostoevsky',
+        name: 'Fyodor Dostoevsky',
+        image: 'images/dostiyevskiy.jpg',
+        riddle: `I explored deep psychology and moral pain.
+"Crime and Punishment" is my famous book to gain.
+Dark thoughts and human mind I did explain.
+Who am I?`
+      },
+      {
+        id: 'gogol',
+        name: 'Nikolai Gogol',
+        image: 'images/gogol.jpg',
+        riddle: `I used satire to criticize society's ways.
+"Dead Souls" is my work from those days.
+I showed what was wrong with humor and wit.
+Who am I?`
+      },
+      {
+        id: 'chekhov',
+        name: 'Anton Chekhov',
+        image: 'images/Anton Chekhov.jpg',
+        riddle: `I wrote short stories about everyday life.
+Realistic characters, joy and strife.
+"The Cherry Orchard" was my final play.
+Who am I?`
+      },
+      {
+        id: 'turgenev',
+        name: 'Ivan Turgenev',
+        image: 'images/turgenev.jpg',
+        riddle: `I wrote about social change and generations.
+Relationships between people and their tensions.
+A master of the novel and the tale.
+Who am I?`
+      }
+    ];
+
+    const writersGrid = document.getElementById('writersGrid');
+    const riddlesList = document.getElementById('riddlesList');
+    const scoreEl = document.getElementById('score');
+    const messageEl = document.getElementById('message');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let selectedWriterId = null;
+    let matchedCount = 0;
+    let currentRiddles = [];
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function renderWriters() {
+      writersGrid.innerHTML = '';
+
+      writers.forEach(writer => {
+        const card = document.createElement('div');
+        card.className = 'writer-card';
+        card.dataset.id = writer.id;
+        card.innerHTML = `
+          <img class="writer-photo" src="${writer.image}" alt="${writer.name}" onerror="this.src='https://via.placeholder.com/300x400?text=No+Image'">
+          <div class="writer-name">${writer.name}</div>
+        `;
+        card.addEventListener('click', () => onWriterClick(writer.id));
+        writersGrid.appendChild(card);
+      });
+    }
+
+    function renderRiddles() {
+      riddlesList.innerHTML = '';
+
+      currentRiddles.forEach((writer, index) => {
+        const card = document.createElement('div');
+        card.className = 'riddle-card';
+        card.dataset.id = writer.id;
+        card.innerHTML = `
+          <div class="riddle-number">Riddle ${index + 1}</div>
+          <div class="riddle-text">${writer.riddle}</div>
+        `;
+        card.addEventListener('click', () => onRiddleClick(writer.id));
+        riddlesList.appendChild(card);
+      });
+    }
+
+    function getWriterCard(id) {
+      return document.querySelector(`.writer-card[data-id="${id}"]`);
+    }
+
+    function getRiddleCard(id) {
+      return document.querySelector(`.riddle-card[data-id="${id}"]`);
+    }
+
+    function clearTemporaryStates() {
+      document.querySelectorAll('.writer-card, .riddle-card').forEach(card => {
+        if (!card.classList.contains('correct')) {
+          card.classList.remove('selected', 'wrong');
+        }
+      });
+    }
+
+    function onWriterClick(id) {
+      const card = getWriterCard(id);
+      if (!card || card.classList.contains('correct')) return;
+
+      clearTemporaryStates();
+      selectedWriterId = id;
+      card.classList.add('selected');
+      messageEl.textContent = 'Now click the matching riddle.';
+    }
+
+    function onRiddleClick(id) {
+      const riddleCard = getRiddleCard(id);
+      if (!riddleCard || riddleCard.classList.contains('correct')) return;
+
+      if (!selectedWriterId) {
+        messageEl.textContent = 'First click on a writer photo.';
+        return;
+      }
+
+      const writerCard = getWriterCard(selectedWriterId);
+      const chosenRiddle = getRiddleCard(id);
+
+      if (!writerCard || !chosenRiddle) return;
+
+      if (selectedWriterId === id) {
+        writerCard.classList.remove('selected');
+        chosenRiddle.classList.remove('selected');
+        writerCard.classList.add('correct', 'disabled');
+        chosenRiddle.classList.add('correct', 'disabled');
+        matchedCount += 1;
+        scoreEl.textContent = matchedCount;
+        selectedWriterId = null;
+
+        if (matchedCount === writers.length) {
+          messageEl.textContent = 'Excellent! You matched all the writers!';
+        } else {
+          messageEl.textContent = 'Correct! Choose the next writer.';
+        }
+      } else {
+        writerCard.classList.add('wrong');
+        chosenRiddle.classList.add('wrong');
+        messageEl.textContent = 'Oops! This pair does not match.';
+        selectedWriterId = null;
+
+        setTimeout(() => {
+          clearTemporaryStates();
+        }, 700);
+      }
+    }
+
+    function shuffleRiddlesOnly() {
+      currentRiddles = shuffleArray(writers);
+      renderRiddles();
+      clearTemporaryStates();
+      selectedWriterId = null;
+      messageEl.textContent = 'Riddles shuffled. Choose a writer photo.';
+    }
+
+    function resetGame() {
+      matchedCount = 0;
+      selectedWriterId = null;
+      scoreEl.textContent = '0';
+      currentRiddles = shuffleArray(writers);
+      renderWriters();
+      renderRiddles();
+      messageEl.textContent = 'Choose a writer\'s photo to start.';
+    }
+
+    shuffleBtn.addEventListener('click', shuffleRiddlesOnly);
+    resetBtn.addEventListener('click', resetGame);
+
+    resetGame();
+  </script>
+</body>
+</html>
